@@ -1,26 +1,79 @@
+
 name: Build iOS app
-on: workflow_dispatch
+
+on:
+  workflow_dispatch:
 
 jobs:
   ios:
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - run: flutter create --platforms=ios --org com.upshift --project-name useyi_monitor .
-      - name: Name, permissions, iOS 15 and Firebase
+          cache: true
+
+      - name: Generate iOS and Android platform files
+        run: flutter create --platforms=ios,android --org com.upshift --project-name useyi_monitor .
+
+      - name: Configure iOS
+        shell: bash
         run: |
+          set -euo pipefail
+
           P=ios/Runner/Info.plist
-          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName USYEI Monitor" $P
-          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string Scan student QR codes" $P
-          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string Choose a student photo" $P
+
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'USYEI Monitor'" "$P" || \
+          /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string 'USYEI Monitor'" "$P"
+
+          /usr/libexec/PlistBuddy -c "Set :NSCameraUsageDescription 'Scan student QR codes'" "$P" || \
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Scan student QR codes'" "$P"
+
+          /usr/libexec/PlistBuddy -c "Set :NSPhotoLibraryUsageDescription 'Choose a student photo'" "$P" || \
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'Choose a student photo'" "$P"
+
           sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+/IPHONEOS_DEPLOYMENT_TARGET = 15.0/g' ios/Runner.xcodeproj/project.pbxproj
-          [ ! -f ios/Podfile ] || sed -i '' -E "s/^#? *platform :ios.*/platform :ios, '15.0'/" ios/Podfile
+
+          sed -i '' -E "s/^#? *platform :ios.*/platform :ios, '15.0'/" ios/Podfile
+
           cp firebase/GoogleService-Info.plist ios/Runner/
-          ruby -e "require 'xcodeproj'; p=Xcodeproj::Project.open('ios/Runner.xcodeproj'); t=p.targets.find{|x|x.name=='Runner'}; t.add_resources([p.main_group['Runner'].new_file('GoogleService-Info.plist')]); p.save"
-      - run: flutter pub get
-      - run: dart run flutter_launcher_icons -f icons_ios.yaml
-      - run: flutter build ios --release --no-codesign
+
+          ruby -e '
+            require "xcodeproj"
+            project = Xcodeproj::Project.open("ios/Runner.xcodeproj")
+            target = project.targets.find { |t| t.name == "Runner" }
+            group = project.main_group["Runner"]
+            unless group.files.any? { |f| f.path == "GoogleService-Info.plist" }
+              file = group.new_file("GoogleService-Info.plist")
+              target.add_resources([file])
+            end
+            project.save
+          '
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate iOS app icon
+        run: dart run flutter_launcher_icons -f icons_ios.yaml
+
+      - name: Install CocoaPods
+        run: |
+          cd ios
+          pod install --repo-update
+
+      - name: Build iOS release
+        run: flutter build ios --release --no-codesign
+
+      - name: Upload iOS application
+        uses: actions/upload-artifact@v4
+        with:
+          name: usyei-monitor-ios-app
+          path: build/ios/iphoneos/Runner.app
+          if-no-files-found: error
+          retention-days: 7
