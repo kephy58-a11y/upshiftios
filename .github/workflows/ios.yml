@@ -1,0 +1,27 @@
+name: Build iOS app
+on: workflow_dispatch
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter create --platforms=ios --org com.upshift --project-name useyi_monitor .
+      - name: Permissions, iOS 15 and Firebase
+        run: |
+          P=ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string Scan student QR codes" $P
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string Choose a student photo" $P
+          sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+/IPHONEOS_DEPLOYMENT_TARGET = 15.0/g' ios/Runner.xcodeproj/project.pbxproj
+          [ ! -f ios/Podfile ] || sed -i '' -E "s/^#? *platform :ios.*/platform :ios, '15.0'/" ios/Podfile
+          if [ -f firebase/GoogleService-Info.plist ]; then
+            cp firebase/GoogleService-Info.plist ios/Runner/
+            ruby -e "require 'xcodeproj'; p=Xcodeproj::Project.open('ios/Runner.xcodeproj'); t=p.targets.find{|x|x.name=='Runner'}; t.add_resources([p.main_group['Runner'].new_file('GoogleService-Info.plist')]); p.save"
+          fi
+      - run: flutter pub get
+      - run: dart run flutter_launcher_icons -f icons_ios.yaml
+      - run: flutter build ios --release --no-codesign
