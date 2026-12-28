@@ -23,10 +23,9 @@ USYEI Monitor is a polished offline-first Android Flutter MVP for UPSHIFT Youth 
 
 Secondary features are available from the navigation drawer so the main navigation remains simple and symmetrical.
 
-## Codemagic
+## Builds
 
-The repository includes `codemagic.yaml` for an Android release APK. The workflow uses Flutter stable, Java 17, runs `flutter analyze lib --no-fatal-warnings --no-fatal-infos`, and builds `flutter build apk --release`.
-
+Run the workflows from the GitHub Actions tab. Android signing needs the repository secrets USYEI_KEYSTORE_B64 and USYEI_KEY_PASSWORD.
 
 ## Corrected branding and release
 
