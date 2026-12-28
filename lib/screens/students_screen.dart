@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'dart:math';
+
+import 'package:hive_ce/hive.dart';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -93,9 +96,20 @@ class _StudentsScreenState extends State<StudentsScreen> {
         if (value > maxSequence) maxSequence = value;
       }
     }
-    var sequenceNumber = maxSequence + 1;
-    String candidate() => 'USYEI-${DateTime.now().year}-$cohortCode-$sexCode-${sequenceNumber.toString().padLeft(4, '0')}';
+    // sync_meta is not part of backups, so every device keeps its own code.
+    final meta = Hive.box('sync_meta');
+    var device = '${meta.get('deviceCode') ?? ''}';
+    if (device.isEmpty) {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      final random = Random.secure();
+      device = List.generate(4, (_) => chars[random.nextInt(chars.length)]).join();
+      meta.put('deviceCode', device);
+    }
+    final last = (meta.get('lastSequence') as num?)?.toInt() ?? 0;
+    var sequenceNumber = max(maxSequence, last) + 1;
+    String candidate() => 'USYEI-${DateTime.now().year}-$cohortCode-$sexCode-$device-${sequenceNumber.toString().padLeft(4, '0')}';
     while (AttendanceService.findStudent(candidate()) != null) { sequenceNumber++; }
+    meta.put('lastSequence', sequenceNumber);
     return candidate();
   }
 

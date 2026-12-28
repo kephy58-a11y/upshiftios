@@ -1,7 +1,10 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import 'package:hive_ce/hive.dart';
 
 import '../theme/app_colors.dart';
+import 'desktop_shell.dart';
 import 'home_screen.dart';
 
 const String kDefaultPin = '1234';
@@ -21,7 +24,7 @@ class _LockScreenState extends State<LockScreen> {
 
   void submit() {
     if (entered.text.trim() == _storedPin) {
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const HomeScreen()));
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => Platform.isWindows ? const DesktopShell() : const HomeScreen()));
     } else {
       setState(() => error = 'Incorrect PIN. Please try again.');
       entered.clear();

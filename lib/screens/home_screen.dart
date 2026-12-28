@@ -1,4 +1,7 @@
+import 'dart:io' show Platform;
+
 import '../app_version.dart';
+import 'desktop_checkin_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:hive_ce/hive.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
@@ -39,7 +42,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> openScanner() async {
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => const ScannerScreen()));
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => Platform.isWindows ? const DesktopCheckinScreen() : const ScannerScreen()));
     if (mounted) setState(() {});
   }
 
@@ -170,7 +173,7 @@ class _HomeScreenState extends State<HomeScreen> {
             }),
             _drawerTile(Icons.assessment_rounded, 'Reports', () {
               Navigator.pop(context);
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportsScreen()));
+              Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: const Text('Reports')), body: const ReportsScreen())));
             }),
             _drawerTile(Icons.info_outline_rounded, 'App Information & Share', () {
               Navigator.pop(context);

@@ -39,6 +39,7 @@ class _ProgramsScreenState extends State<ProgramsScreen> {
   Widget build(BuildContext context) {
     final programs = ProgramService.getPrograms();
     return Scaffold(
+      appBar: AppBar(title: const Text('Programs')),
       body: programs.isEmpty
           ? Center(child: Padding(padding: const EdgeInsets.all(28), child: Column(mainAxisSize: MainAxisSize.min, children: [
               Icon(Icons.folder_copy_outlined, size: 64, color: AppColors.upshiftBlue),
