@@ -1,0 +1,27 @@
+name: Build Windows app
+on: workflow_dispatch
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CMAKE_POLICY_VERSION_MINIMUM: "3.5"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Create Windows platform
+        run: flutter create --platforms=windows --org com.upshift --project-name useyi_monitor .
+      - name: Packages and icon
+        run: |
+          flutter pub get
+          dart run flutter_launcher_icons -f icons_windows.yaml
+      - name: Build
+        run: flutter build windows --release --dart-define-from-file=firebase/windows.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: usyei-windows
+          path: build/windows/x64/runner/Release/
+          retention-days: 7
