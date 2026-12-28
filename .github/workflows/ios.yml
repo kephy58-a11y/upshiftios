@@ -1,62 +1,106 @@
 
-name: Build iOS app
+name: Build USYEI Monitor iOS
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
 
 jobs:
   ios:
     runs-on: macos-latest
-    timeout-minutes: 60
 
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Setup Flutter
+      - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
-      - name: Generate iOS and Android platform files
-        run: flutter create --platforms=ios,android --org com.upshift --project-name useyi_monitor .
-
-      - name: Configure iOS
-        shell: bash
+      - name: Generate iOS project files
         run: |
-          set -euo pipefail
+          set -e
 
-          P=ios/Runner/Info.plist
+          # Regenerate incomplete iOS platform files if Podfile is missing.
+          if [ ! -f ios/Podfile ] || [ ! -f ios/Runner/Info.plist ]; then
+            rm -rf ios
+            flutter create \
+              --platforms=ios \
+              --org com.upshift \
+              --project-name useyi_monitor \
+              .
+          fi
 
-          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'USYEI Monitor'" "$P" || \
-          /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string 'USYEI Monitor'" "$P"
+          test -f ios/Podfile
+          test -f ios/Runner/Info.plist
 
-          /usr/libexec/PlistBuddy -c "Set :NSCameraUsageDescription 'Scan student QR codes'" "$P" || \
-          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Scan student QR codes'" "$P"
+      - name: Configure iOS permissions and deployment target
+        run: |
+          set -e
 
-          /usr/libexec/PlistBuddy -c "Set :NSPhotoLibraryUsageDescription 'Choose a student photo'" "$P" || \
-          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryUsageDescription string 'Choose a student photo'" "$P"
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+          import re
 
-          sed -i '' -E 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+/IPHONEOS_DEPLOYMENT_TARGET = 15.0/g' ios/Runner.xcodeproj/project.pbxproj
+          plist = Path("ios/Runner/Info.plist")
 
-          sed -i '' -E "s/^#? *platform :ios.*/platform :ios, '15.0'/" ios/Podfile
+          with plist.open("rb") as f:
+              data = plistlib.load(f)
 
-          cp firebase/GoogleService-Info.plist ios/Runner/
+          data["NSCameraUsageDescription"] = (
+              "USYEI Monitor uses the camera to scan student attendance QR codes."
+          )
 
-          ruby -e '
-            require "xcodeproj"
-            project = Xcodeproj::Project.open("ios/Runner.xcodeproj")
-            target = project.targets.find { |t| t.name == "Runner" }
-            group = project.main_group["Runner"]
-            unless group.files.any? { |f| f.path == "GoogleService-Info.plist" }
-              file = group.new_file("GoogleService-Info.plist")
-              target.add_resources([file])
-            end
-            project.save
-          '
+          data["NSPhotoLibraryUsageDescription"] = (
+              "USYEI Monitor uses your photo library when you choose a student profile photo."
+          )
 
-      - name: Install dependencies
+          data["NSPhotoLibraryAddUsageDescription"] = (
+              "USYEI Monitor may save images you choose to export."
+          )
+
+          with plist.open("wb") as f:
+              plistlib.dump(data, f)
+
+          project = Path("ios/Runner.xcodeproj/project.pbxproj")
+          content = project.read_text()
+
+          content = re.sub(
+              r"IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;",
+              "IPHONEOS_DEPLOYMENT_TARGET = 15.0;",
+              content,
+          )
+
+          project.write_text(content)
+
+          podfile = Path("ios/Podfile")
+          pod_text = podfile.read_text()
+
+          if re.search(r"^platform :ios,", pod_text, flags=re.M):
+              pod_text = re.sub(
+                  r"^platform :ios,.*$",
+                  "platform :ios, '15.0'",
+                  pod_text,
+                  flags=re.M,
+              )
+          else:
+              pod_text = "platform :ios, '15.0'\n" + pod_text
+
+          podfile.write_text(pod_text)
+
+          print("USYEI Monitor iOS configuration completed.")
+          PY
+
+      - name: Install Flutter dependencies
         run: flutter pub get
 
       - name: Generate iOS app icon
@@ -67,13 +111,16 @@ jobs:
           cd ios
           pod install --repo-update
 
-      - name: Build iOS release
+      - name: Build USYEI Monitor iOS
         run: flutter build ios --release --no-codesign
 
       - name: Upload iOS application
         uses: actions/upload-artifact@v4
         with:
-          name: usyei-monitor-ios-app
+          name: USYEI-Monitor-iOS
+          path: build/ios/iphoneos/Runner.app
+          if-no-files-found: error
+
           path: build/ios/iphoneos/Runner.app
           if-no-files-found: error
           retention-days: 7
