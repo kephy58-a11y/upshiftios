@@ -31,6 +31,7 @@ Version $kAppVersion
   Future<void> _share(BuildContext context) async {
     await SharePlus.instance.share(
       ShareParams(
+        sharePositionOrigin: Offset.zero & Size(MediaQuery.sizeOf(context).width, MediaQuery.sizeOf(context).height / 2),
         text: _shareText,
         subject: 'USYEI Monitor - App Information',
       ),

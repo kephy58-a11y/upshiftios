@@ -90,6 +90,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
     await SharePlus.instance.share(
       ShareParams(
+        sharePositionOrigin: Offset.zero & Size(MediaQuery.sizeOf(context).width, MediaQuery.sizeOf(context).height / 2),
         files: [
           XFile.fromData(
             utf8.encode(buffer.toString()),

@@ -57,7 +57,7 @@ class _LockScreenState extends State<LockScreen> {
                   FilledButton.icon(onPressed: submit, icon: const Icon(Icons.lock_open_rounded), label: Text('Unlock')),
                 ]))),
                 const SizedBox(height: 18),
-                Text('First-time PIN: 1234', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w600)),
+                if (_storedPin == kDefaultPin) Text('First-time PIN: 1234', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 5),
                 Text('You can change it from the menu after unlocking.', textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 11)),
               ]),

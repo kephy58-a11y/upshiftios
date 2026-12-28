@@ -21,6 +21,7 @@ class _DataTransferScreenState extends State<DataTransferScreen> {
   static const _boxNames = ['students', 'attendance', 'settings', 'programs', 'activities'];
 
   Future<void> _exportBackup() async {
+    final shareOrigin = Offset.zero & Size(MediaQuery.sizeOf(context).width, MediaQuery.sizeOf(context).height / 2);
     setState(() { _busy = true; _status = 'Preparing your backup…'; });
     try {
       final data = <String, dynamic>{
@@ -39,6 +40,7 @@ class _DataTransferScreenState extends State<DataTransferScreen> {
       final file = File('${directory.path}/USYEI_Monitor_Backup_${DateTime.now().millisecondsSinceEpoch}.json');
       await file.writeAsString(const JsonEncoder.withIndent('  ').convert(data), flush: true);
       await SharePlus.instance.share(ShareParams(
+        sharePositionOrigin: shareOrigin,
         files: [XFile(file.path, mimeType: 'application/json')],
         text: 'USYEI Monitor complete offline backup. Keep this file safe.',
       ));

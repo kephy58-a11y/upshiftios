@@ -58,7 +58,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: 18,
+        automaticallyImplyLeading: false,
+        leading: index == 0
+            ? null
+            : BackButton(onPressed: () => setState(() => index = 0)),
+        titleSpacing: index == 0 ? 18 : 0,
         title: Row(
           children: [
             ClipRRect(

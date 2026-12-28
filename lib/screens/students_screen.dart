@@ -258,7 +258,22 @@ class _StudentsScreenState extends State<StudentsScreen> {
                           if (v == 'edit') await studentDialog(existing: s);
                           if (v == 'deactivate') { await AttendanceService.saveStudent(s.copyWith(active: false)); setState(() {}); }
                           if (v == 'activate') { await AttendanceService.saveStudent(s.copyWith(active: true)); setState(() {}); }
-                          if (v == 'delete') { await AttendanceService.deleteStudent(s.id); setState(() {}); }
+                          if (v == 'delete') {
+                            final ok = await showDialog<bool>(
+                              context: context,
+                              builder: (dialog) => AlertDialog(
+                                title: const Text('Delete student?'),
+                                content: Text('${s.name} (${s.id}) will be removed. This cannot be undone.'),
+                                actions: [
+                                  TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('Cancel')),
+                                  FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('Delete')),
+                                ],
+                              ),
+                            );
+                            if (ok != true) return;
+                            await AttendanceService.deleteStudent(s.id);
+                            if (mounted) setState(() {});
+                          }
                         }, itemBuilder: (_) => [
                           const PopupMenuItem(value: 'edit', child: Text('Edit student')),
                           PopupMenuItem(value: s.active ? 'deactivate' : 'activate', child: Text(s.active ? 'Deactivate' : 'Activate')),

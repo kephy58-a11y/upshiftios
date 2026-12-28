@@ -30,6 +30,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final day = DateFormat('yyyy-MM-dd').format(selected);
     await SharePlus.instance.share(
       ShareParams(
+        sharePositionOrigin: Offset.zero & Size(MediaQuery.sizeOf(context).width, MediaQuery.sizeOf(context).height / 2),
         files: [
           XFile.fromData(
             utf8.encode(csv),
