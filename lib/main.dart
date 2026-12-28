@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
@@ -10,7 +12,18 @@ Future<void> main() async {
   // Firebase is optional at startup: if it cannot initialise (for example no
   // google-services.json in a local build), the app still runs fully offline.
   try {
-    await Firebase.initializeApp();
+    if (!Platform.isWindows) {
+      await Firebase.initializeApp();
+    } else {
+      // Off unless both values are supplied at build time (--dart-define).
+      const apiKey = String.fromEnvironment('WIN_FIREBASE_API_KEY');
+      const appId = String.fromEnvironment('WIN_FIREBASE_APP_ID');
+      if (apiKey.isNotEmpty && appId.isNotEmpty) {
+        await Firebase.initializeApp(
+          options: const FirebaseOptions(apiKey: apiKey, appId: appId, messagingSenderId: '25693852098', projectId: 'usyei-monitor'),
+        );
+      }
+    }
   } catch (e) {
     debugPrint('Firebase not available: $e');
   }
@@ -21,6 +34,10 @@ Future<void> main() async {
   await Hive.openBox('programs');
   await Hive.openBox('activities');
   await Hive.openBox('sync_meta');
+  // Windows starts in the dark monitoring theme.
+  if (Platform.isWindows && !Hive.box('settings').containsKey('darkMode')) {
+    await Hive.box('settings').put('darkMode', true);
+  }
   runApp(const UseyiMonitorApp());
 }
 
